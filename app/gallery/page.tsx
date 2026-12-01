@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import InfiniteGallery from "@/components/gallery/InfiniteGallery";
 import { useGallery } from "@/lib/hooks/use-gallery";
 import { useCategories } from "@/lib/hooks/use-catalog";
@@ -8,9 +9,40 @@ import { useCategories } from "@/lib/hooks/use-catalog";
 const NEXT_PUBLIC_MEDIA_URL =
   process.env.NEXT_PUBLIC_MEDIA_URL ?? "http://127.0.0.1:8000";
 
-export default function GalleryPage() {
-  const [selectedCategory, setSelectedCategory] = useState("");
+function GalleryFallback() {
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        backgroundColor: "#FFF8F0",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <p className="text-muted-foreground text-sm">در حال بارگذاری...</p>
+    </div>
+  );
+}
+
+function GalleryContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const selectedCategory = searchParams.get("tag") ?? "";
   const { data: categories = [] } = useCategories();
+
+  const handleSelectCategory = useCallback(
+    (slug: string) => {
+      router.replace(
+        slug ? `/gallery?tag=${encodeURIComponent(slug)}` : "/gallery",
+        { scroll: false },
+      );
+    },
+    [router],
+  );
+
   const {
     data: galleryImages = [],
     isLoading,
@@ -42,22 +74,7 @@ export default function GalleryPage() {
     };
   }, []);
 
-  if (isLoading && galleryImages.length === 0)
-    return (
-      <div
-        style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 9999,
-          backgroundColor: "#FFF8F0",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <p className="text-muted-foreground text-sm">در حال بارگذاری...</p>
-      </div>
-    );
+  if (isLoading && galleryImages.length === 0) return <GalleryFallback />;
 
   return (
     <div
@@ -74,9 +91,17 @@ export default function GalleryPage() {
         items={images}
         categories={switcherCategories}
         selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
+        onSelectCategory={handleSelectCategory}
         isFetching={isFetching}
       />
     </div>
+  );
+}
+
+export default function GalleryPage() {
+  return (
+    <Suspense fallback={<GalleryFallback />}>
+      <GalleryContent />
+    </Suspense>
   );
 }

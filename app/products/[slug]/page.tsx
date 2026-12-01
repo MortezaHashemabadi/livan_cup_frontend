@@ -9,6 +9,8 @@ import ReviewsSection from "@/components/products/ReviewsSection";
 import {
   ShoppingBag,
   ArrowLeft,
+  ArrowUpLeft,
+  Images,
   Sparkles,
   Loader2,
   Check,
@@ -28,7 +30,7 @@ import {
 } from "@/components/ui/carousel";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import { useProduct } from "@/lib/hooks/use-catalog";
+import { useCategories, useProduct } from "@/lib/hooks/use-catalog";
 import {
   getAttributeGroups,
   getPairwiseReachableValues,
@@ -38,6 +40,7 @@ import {
   getVariantImage,
   getDefaultChoiceId,
   getMinQuantity,
+  type Category,
   type OptionGroup,
 } from "@/lib/api/endpoints/catalog";
 import { useSearchParams } from "next/navigation";
@@ -90,6 +93,41 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
+function resolveGalleryTag(
+  categoryName: string,
+  categorySlug: string,
+  categories: Category[],
+): string {
+  let current = categories.find((c) => c.slug === categorySlug);
+  while (current && current.parent !== null) {
+    const parent = categories.find((c) => c.id === current!.parent);
+    if (!parent) break;
+    current = parent;
+  }
+
+  const rootSlug = (current?.slug ?? categorySlug).toLowerCase();
+  const rootName = current?.name ?? categoryName;
+
+  if (
+    rootSlug === "bag" ||
+    rootSlug.includes("bag") ||
+    rootName.includes("بگ") ||
+    categoryName.includes("بگ")
+  ) {
+    return "bag";
+  }
+  if (
+    rootSlug === "livan" ||
+    rootSlug.includes("livan") ||
+    rootSlug.includes("cup") ||
+    rootName.includes("لیوان") ||
+    categoryName.includes("لیوان")
+  ) {
+    return "livan";
+  }
+  return rootSlug;
+}
+
 const displayImageRef = { current: null as string | null };
 
 export default function ProductDetailPage() {
@@ -97,6 +135,7 @@ export default function ProductDetailPage() {
   const searchParams = useSearchParams();
   const variantIdFromUrl = searchParams.get("variant");
   const { data: product, isLoading } = useProduct(slug);
+  const { data: categories = [] } = useCategories();
   const { addItem } = useCart();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -297,6 +336,21 @@ export default function ProductDetailPage() {
     }
   };
 
+  const galleryTag = resolveGalleryTag(
+    product.category,
+    product.category_slug,
+    categories,
+  );
+  const galleryLabel =
+    galleryTag === "bag"
+      ? "مشاهده نمونه طرح‌های بگ"
+      : galleryTag === "livan"
+        ? "مشاهده نمونه طرح‌های لیوان"
+        : "مشاهده نمونه طرح‌ها در گالری";
+  const galleryHref = galleryTag
+    ? `/gallery?tag=${encodeURIComponent(galleryTag)}`
+    : "/gallery";
+
   return (
     <div className="pt-8 pb-20">
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
@@ -311,7 +365,7 @@ export default function ProductDetailPage() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12 xl:gap-16 items-start">
-          <div className="lg:sticky lg:top-28 space-y-6 lg:max-w-md">
+          <div className="lg:sticky lg:top-28 space-y-5 lg:max-w-md">
             <div className="relative rounded-[40px] bg-cream overflow-hidden">
               <Carousel opts={{ direction: "rtl" }} className="w-full">
                 <CarouselContent className="ms-0">
@@ -360,6 +414,29 @@ export default function ProductDetailPage() {
                 </motion.div>
               )}
             </div>
+
+            <Link
+              href={galleryHref}
+              className="group flex items-center justify-between gap-4 rounded-3xl bg-white border border-border/70 px-5 py-4 shadow-2xs hover:border-cobalt/40 hover:bg-soft-blue/20 transition-all duration-200"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="h-11 w-11 rounded-2xl bg-cobalt/10 text-cobalt flex items-center justify-center shrink-0 group-hover:bg-cobalt group-hover:text-white transition-colors">
+                  <Images className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-heading font-semibold text-sm text-foreground truncate">
+                    {galleryLabel}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                    الهام از طرح‌های اجراشده در گالری
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-cobalt shrink-0">
+                <span>گالری</span>
+                <ArrowUpLeft className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
+              </span>
+            </Link>
 
             {matchedVariant && (
               <div className="bg-secondary rounded-3xl p-6">
