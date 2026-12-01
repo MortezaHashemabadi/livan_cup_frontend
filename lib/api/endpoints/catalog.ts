@@ -48,6 +48,7 @@ export interface OptionGroup {
 export interface Variant {
   id: number;
   sku: string;
+  description?: string | null;
   images: ProductImage[];
   attribute_values: AttributeValue[];
   stock_status: StockStatus;
@@ -91,6 +92,7 @@ export interface Category {
 export interface TopSellingVariant {
   id: number;
   sku: string;
+  description?: string | null;
   images: ProductImage[];
   attribute_values: AttributeValue[];
   stock_status: StockStatus;
@@ -393,6 +395,7 @@ export function topSellingToVariantItems(
     variant: {
       id: v.id,
       sku: v.sku,
+      description: v.description,
       images: v.images,
       attribute_values: v.attribute_values,
       stock_status: v.stock_status,

@@ -467,9 +467,11 @@ export default function ProductDetailPage() {
               <h1 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight mb-3">
                 {product.name}
               </h1>
-              <p className="text-muted-foreground leading-relaxed">
-                {product.description}
-              </p>
+              {(matchedVariant?.description?.trim() || product.description) && (
+                <p className="text-muted-foreground leading-relaxed">
+                  {matchedVariant?.description?.trim() || product.description}
+                </p>
+              )}
               {product.features.length > 0 && (
                 <ul className="grid sm:grid-cols-1 gap-3 mt-5">
                   {product.features.map((feature, i) => (
