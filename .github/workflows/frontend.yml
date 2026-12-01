@@ -67,7 +67,8 @@ jobs:
           script: |
             set -e
             cd /opt/livancups/frontend
-            GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519_frontend" git pull origin main
+            GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519_frontend" git fetch origin main
+            git reset --hard origin/main
             git log -1 --oneline
             cd /opt/livancups
             docker compose up -d --build frontend
