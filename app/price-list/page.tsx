@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ArrowUpLeft, Info } from "lucide-react";
 import { useCategories, useProducts } from "@/lib/hooks/use-catalog";
 import {
   flattenToVariants,
@@ -89,20 +90,27 @@ export default function PriceListPage() {
         </div>
 
         {isLoading ? (
-          <div className="space-y-3">
-            <Skeleton className="h-10 w-72 rounded-full" />
-            <Skeleton className="h-64 w-full rounded-3xl" />
+          <div className="space-y-6">
+            <Skeleton className="h-14 w-80 rounded-2xl" />
+            <Skeleton className="h-72 w-full rounded-3xl" />
           </div>
         ) : mainCategories.length === 0 ? (
-          <p className="text-muted-foreground">دسته‌بندی‌ای یافت نشد.</p>
+          <div className="rounded-3xl bg-white border border-border/70 p-10 text-center text-muted-foreground">
+            دسته‌بندی‌ای یافت نشد.
+          </div>
         ) : (
-          <Tabs value={currentTab} onValueChange={setActiveTab}>
-            <TabsList className="h-auto bg-transparent p-0 gap-2 justify-start mx-auto">
+          <Tabs
+            dir="rtl"
+            value={currentTab}
+            onValueChange={setActiveTab}
+            className="gap-8"
+          >
+            <TabsList className="group-data-horizontal/tabs:h-auto h-auto w-full sm:w-fit flex-wrap items-center justify-start gap-2 rounded-2xl bg-white p-2 border border-border/70 shadow-xs">
               {mainCategories.map((cat) => (
                 <TabsTrigger
                   key={cat.id}
                   value={cat.slug}
-                  className="h-auto rounded-full border-none px-5 py-2.5 text-sm font-medium bg-secondary text-muted-foreground shadow-none transition-all hover:text-foreground data-active:bg-foreground data-active:text-background data-active:shadow-none after:hidden"
+                  className="flex-none h-auto rounded-xl border-none px-5 py-2.5 text-sm font-medium text-muted-foreground shadow-none transition-all cursor-pointer hover:text-foreground hover:bg-secondary/70 data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold data-[state=active]:shadow-sm data-active:bg-foreground data-active:text-background data-active:font-semibold after:hidden"
                 >
                   {cat.name}
                 </TabsTrigger>
@@ -115,12 +123,12 @@ export default function PriceListPage() {
                 <TabsContent
                   key={cat.id}
                   value={cat.slug}
-                  className="space-y-10"
+                  className="space-y-8"
                 >
                   {leafSlugs.length === 0 ? (
-                    <p className="text-muted-foreground">
+                    <div className="rounded-3xl bg-white border border-border/70 p-10 text-center text-muted-foreground">
                       محصولی در این دسته یافت نشد.
-                    </p>
+                    </div>
                   ) : (
                     leafSlugs.map((leafSlug) => {
                       const leafCategory = categories.find(
@@ -130,77 +138,106 @@ export default function PriceListPage() {
                       const axes = leafCategory?.price_table_axes;
 
                       return (
-                        <div key={leafSlug} dir="rtl">
-                          <h2 className="font-heading font-bold text-xl mb-4 ">
-                            {leafCategory?.name ?? leafSlug}
-                          </h2>
-                          <div className="bg-cream rounded-3xl overflow-hidden">
-                            {axes ? (
-                              <PriceMatrixTable items={items} axes={axes} />
-                            ) : (
-                              <Table>
-                                <TableHeader>
-                                  <TableRow>
-                                    <TableHead className="text-right">
-                                      نام محصول
-                                    </TableHead>
-                                    <TableHead className="text-right">
-                                      مشخصات
-                                    </TableHead>
-                                    <TableHead className="text-right">
-                                      قیمت
-                                    </TableHead>
-                                  </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                  {items.map((item) => {
-                                    const { product, variant } = item;
-                                    const variantLabel =
-                                      variant.attribute_values
-                                        .map((av) => av.value)
-                                        .join(" · ");
-                                    const startingPrice = variant.price_tiers
-                                      .length
-                                      ? Math.min(
-                                          ...variant.price_tiers.map((t) =>
-                                            parseFloat(t.unit_price),
-                                          ),
-                                        )
-                                      : null;
-                                    return (
-                                      <TableRow key={variant.id}>
-                                        <TableCell className="font-medium">
-                                          <Link
-                                            href={`/products/${product.slug}?variant=${variant.id}`}
-                                            className="hover:text-cobalt transition-colors"
-                                          >
-                                            {product.name}
-                                          </Link>
-                                        </TableCell>
-                                        <TableCell className="text-muted-foreground">
-                                          {variantLabel}
-                                        </TableCell>
-                                        <TableCell>
-                                          {startingPrice !== null ? (
-                                            <>
-                                              از{" "}
-                                              {startingPrice.toLocaleString(
-                                                "fa-IR",
-                                              )}{" "}
-                                              تومان
-                                            </>
-                                          ) : (
-                                            "—"
-                                          )}
-                                        </TableCell>
-                                      </TableRow>
-                                    );
-                                  })}
-                                </TableBody>
-                              </Table>
-                            )}
+                        <section
+                          key={leafSlug}
+                          dir="rtl"
+                          className="rounded-3xl bg-white border border-border/70 shadow-[0_4px_24px_-6px_rgba(0,0,0,0.06)] overflow-hidden"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 sm:px-7 sm:py-5 border-b border-border/60 bg-secondary/35">
+                            <h2 className="font-heading font-bold text-lg sm:text-xl text-foreground">
+                              {leafCategory?.name ?? leafSlug}
+                            </h2>
+                            <span className="inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-medium text-muted-foreground border border-border/60">
+                              واحد قیمت: تومان (کمترین تیراژ)
+                            </span>
                           </div>
-                        </div>
+
+                          {axes ? (
+                            <PriceMatrixTable items={items} axes={axes} />
+                          ) : (
+                            <Table>
+                              <TableHeader>
+                                <TableRow className="bg-[#F7F3EC] hover:bg-[#F7F3EC] border-b border-border/70">
+                                  <TableHead className="text-right font-bold text-foreground px-6 py-3.5">
+                                    نام محصول
+                                  </TableHead>
+                                  <TableHead className="text-right font-bold text-foreground px-6 py-3.5">
+                                    مشخصات
+                                  </TableHead>
+                                  <TableHead className="text-right font-bold text-foreground px-6 py-3.5">
+                                    شروع قیمت
+                                  </TableHead>
+                                  <TableHead className="text-left font-bold text-foreground px-6 py-3.5 w-24">
+                                    جزئیات
+                                  </TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {items.map((item) => {
+                                  const { product, variant } = item;
+                                  const variantLabel =
+                                    variant.attribute_values
+                                      .map((av) => av.value)
+                                      .join(" · ");
+                                  const startingPrice = variant.price_tiers
+                                    .length
+                                    ? Math.min(
+                                        ...variant.price_tiers.map((t) =>
+                                          parseFloat(t.unit_price),
+                                        ),
+                                      )
+                                    : null;
+                                  const href = `/products/${product.slug}?variant=${variant.id}`;
+                                  return (
+                                    <TableRow
+                                      key={variant.id}
+                                      className="border-b border-border/50 even:bg-[#FCFBF8] hover:bg-soft-blue/25 transition-colors"
+                                    >
+                                      <TableCell className="px-6 py-4 font-semibold text-foreground">
+                                        <Link
+                                          href={href}
+                                          className="hover:text-cobalt transition-colors"
+                                        >
+                                          {product.name}
+                                        </Link>
+                                      </TableCell>
+                                      <TableCell className="px-6 py-4 text-muted-foreground">
+                                        {variantLabel || "—"}
+                                      </TableCell>
+                                      <TableCell className="px-6 py-4 font-semibold text-foreground tabular-nums">
+                                        {startingPrice !== null ? (
+                                          <>
+                                            از{" "}
+                                            {startingPrice.toLocaleString(
+                                              "fa-IR",
+                                            )}{" "}
+                                            <span className="text-xs font-normal text-muted-foreground">
+                                              تومان
+                                            </span>
+                                          </>
+                                        ) : (
+                                          <span className="text-muted-foreground/40">
+                                            —
+                                          </span>
+                                        )}
+                                      </TableCell>
+                                      <TableCell className="px-6 py-4 text-left">
+                                        <Link
+                                          href={href}
+                                          aria-label={`مشاهده ${product.name}`}
+                                          className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-foreground hover:bg-cobalt hover:text-white transition-colors"
+                                        >
+                                          <span>مشاهده</span>
+                                          <ArrowUpLeft className="h-3.5 w-3.5" />
+                                        </Link>
+                                      </TableCell>
+                                    </TableRow>
+                                  );
+                                })}
+                              </TableBody>
+                            </Table>
+                          )}
+                        </section>
                       );
                     })
                   )}
@@ -210,16 +247,19 @@ export default function PriceListPage() {
           </Tabs>
         )}
 
-        <div className="mt-10 bg-secondary/40 rounded-3xl p-6 text-sm text-muted-foreground space-y-2">
-          <p className="font-medium text-foreground mb-1">توضیحات</p>
+        <div className="mt-10 bg-white border border-border/70 rounded-3xl p-6 sm:p-7 text-sm text-muted-foreground space-y-2 shadow-xs">
+          <div className="flex items-center gap-2 font-semibold text-foreground mb-2">
+            <Info className="h-4 w-4 text-cobalt shrink-0" />
+            <span>توضیحات</span>
+          </div>
           <p>
             قیمت‌های جدول بر اساس کمترین تیراژ سفارش هر واریانت محاسبه شده و
             ممکن است با افزایش تعداد سفارش کاهش یابد.
           </p>
           <p>قیمت‌ها به تومان و بدون احتساب هزینه‌ی ارسال است.</p>
           <p>
-            برای مشاهده‌ی جزئیات کامل و گزینه‌های هر محصول، روی نام آن کلیک
-            کنید.
+            برای مشاهده‌ی جزئیات کامل و گزینه‌های هر محصول، روی نام یا قیمت آن
+            کلیک کنید.
           </p>
         </div>
       </div>
