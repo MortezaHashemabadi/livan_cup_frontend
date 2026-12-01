@@ -2,13 +2,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpLeft, Info } from "lucide-react";
+import { Tabs as TabsPrimitive } from "radix-ui";
 import { useCategories, useProducts } from "@/lib/hooks/use-catalog";
 import {
   flattenToVariants,
   type VariantListItem,
 } from "@/lib/api/endpoints/catalog";
 import PriceMatrixTable from "@/components/products/PriceMatrixTable";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Table,
   TableHeader,
@@ -91,7 +92,10 @@ export default function PriceListPage() {
 
         {isLoading ? (
           <div className="space-y-6">
-            <Skeleton className="h-14 w-80 rounded-2xl" />
+            <div className="flex gap-2.5">
+              <Skeleton className="h-11 w-32 rounded-full" />
+              <Skeleton className="h-11 w-32 rounded-full" />
+            </div>
             <Skeleton className="h-72 w-full rounded-3xl" />
           </div>
         ) : mainCategories.length === 0 ? (
@@ -105,17 +109,24 @@ export default function PriceListPage() {
             onValueChange={setActiveTab}
             className="gap-8"
           >
-            <TabsList className="group-data-horizontal/tabs:h-auto h-auto w-full sm:w-fit flex-wrap items-center justify-start gap-2 rounded-2xl bg-white p-2 border border-border/70 shadow-xs">
-              {mainCategories.map((cat) => (
-                <TabsTrigger
-                  key={cat.id}
-                  value={cat.slug}
-                  className="flex-none h-auto rounded-xl border-none px-5 py-2.5 text-sm font-medium text-muted-foreground shadow-none transition-all cursor-pointer hover:text-foreground hover:bg-secondary/70 data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold data-[state=active]:shadow-sm data-active:bg-foreground data-active:text-background data-active:font-semibold after:hidden"
-                >
-                  {cat.name}
-                </TabsTrigger>
-              ))}
-            </TabsList>
+            <TabsPrimitive.List className="flex flex-wrap items-center gap-2.5">
+              {mainCategories.map((cat) => {
+                const isActive = currentTab === cat.slug;
+                return (
+                  <TabsPrimitive.Trigger
+                    key={cat.id}
+                    value={cat.slug}
+                    className={`rounded-full px-6 py-2.5 text-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      isActive
+                        ? "bg-[#18181B] text-[#FFF8F0] font-semibold border border-[#18181B] shadow-sm"
+                        : "bg-white text-foreground font-medium border border-border/80 shadow-xs hover:bg-[#F7F3EC]"
+                    }`}
+                  >
+                    {cat.name}
+                  </TabsPrimitive.Trigger>
+                );
+              })}
+            </TabsPrimitive.List>
 
             {mainCategories.map((cat) => {
               const leafSlugs = leavesByRoot[cat.slug] ?? [];
