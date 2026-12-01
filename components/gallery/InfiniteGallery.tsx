@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Loader2, Minus, Plus } from "lucide-react";
@@ -39,6 +39,86 @@ function cellHash(row: number, col: number) {
   h = (h ^ (h >>> 13)) * 1274126177;
   h = h ^ (h >>> 16);
   return Math.abs(h);
+}
+
+const ORTHO_OFFSETS: readonly [number, number][] = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
+const DIAG_OFFSETS: readonly [number, number][] = [
+  [-1, -1],
+  [-1, 1],
+  [1, -1],
+  [1, 1],
+];
+const DIST2_OFFSETS: readonly [number, number][] = [
+  [-2, 0],
+  [2, 0],
+  [0, -2],
+  [0, 2],
+];
+
+function cellPhase(row: number, col: number) {
+  return 3 * mod(row, 3) + mod(col, 3);
+}
+
+// چیدمان قطعی بدون تکرار همسایه‌ها: برای N>=5 همسایه‌های عمودی/افقی و برای N>=9 تمام ۸ همسایه متمایزند
+function getCellItemIndex(
+  row: number,
+  col: number,
+  count: number,
+  cache: Map<string, number>,
+): number {
+  if (count <= 1) return 0;
+  if (count === 2) return mod(row + col, 2);
+  if (count === 3) return mod(row + col, 3);
+  if (count === 4) return 2 * mod(row, 2) + mod(col, 2);
+
+  const key = `${row},${col}`;
+  const cached = cache.get(key);
+  if (cached !== undefined) return cached;
+
+  const p = cellPhase(row, col);
+  const ortho = new Set<number>();
+  const diag = new Set<number>();
+  const dist2 = new Set<number>();
+
+  for (const [dr, dc] of ORTHO_OFFSETS) {
+    const nr = row + dr;
+    const nc = col + dc;
+    if (cellPhase(nr, nc) < p) {
+      ortho.add(getCellItemIndex(nr, nc, count, cache));
+    }
+  }
+  for (const [dr, dc] of DIAG_OFFSETS) {
+    const nr = row + dr;
+    const nc = col + dc;
+    if (cellPhase(nr, nc) < p) {
+      diag.add(getCellItemIndex(nr, nc, count, cache));
+    }
+  }
+  for (const [dr, dc] of DIST2_OFFSETS) {
+    const nr = row + dr;
+    const nc = col + dc;
+    if (cellPhase(nr, nc) < p) {
+      dist2.add(getCellItemIndex(nr, nc, count, cache));
+    }
+  }
+
+  const all = Array.from({ length: count }, (_, i) => i);
+  const tier1 = all.filter(
+    (i) => !ortho.has(i) && !diag.has(i) && !dist2.has(i),
+  );
+  const tier2 =
+    tier1.length > 0 ? tier1 : all.filter((i) => !ortho.has(i) && !diag.has(i));
+  const pool = tier2.length > 0 ? tier2 : all.filter((i) => !ortho.has(i));
+
+  const candidates = pool.length > 0 ? pool : all;
+  const chosen = candidates[mod(cellHash(row, col), candidates.length)];
+  cache.set(key, chosen);
+  return chosen;
 }
 
 export default function InfiniteGallery({
@@ -252,24 +332,32 @@ export default function InfiniteGallery({
     zoomAt(size.w / 2, size.h / 2, MIN_SCALE / viewRef.current.scale, true);
   };
 
-  const cells: { row: number; col: number }[] = [];
-  if (size.w && size.h && items.length > 0) {
-    const worldLeft = -view.x / view.scale;
-    const worldTop = -view.y / view.scale;
-    const worldRight = worldLeft + size.w / view.scale;
-    const worldBottom = worldTop + size.h / view.scale;
+  const hasViewport = Boolean(size.w && size.h && items.length > 0);
+  const worldLeft = hasViewport ? -view.x / view.scale : 0;
+  const worldTop = hasViewport ? -view.y / view.scale : 0;
+  const worldRight = hasViewport ? worldLeft + size.w / view.scale : 0;
+  const worldBottom = hasViewport ? worldTop + size.h / view.scale : 0;
 
-    const colStart = Math.floor(worldLeft / STEP) - BUFFER;
-    const colEnd = Math.ceil(worldRight / STEP) + BUFFER;
-    const rowStart = Math.floor(worldTop / STEP) - BUFFER;
-    const rowEnd = Math.ceil(worldBottom / STEP) + BUFFER;
+  const colStart = hasViewport ? Math.floor(worldLeft / STEP) - BUFFER : 0;
+  const colEnd = hasViewport ? Math.ceil(worldRight / STEP) + BUFFER : -1;
+  const rowStart = hasViewport ? Math.floor(worldTop / STEP) - BUFFER : 0;
+  const rowEnd = hasViewport ? Math.ceil(worldBottom / STEP) + BUFFER : -1;
 
+  const cells = useMemo(() => {
+    if (!hasViewport || items.length === 0) return [];
+    const cache = new Map<string, number>();
+    const list: { row: number; col: number; index: number }[] = [];
     for (let row = rowStart; row <= rowEnd; row++) {
       for (let col = colStart; col <= colEnd; col++) {
-        cells.push({ row, col });
+        list.push({
+          row,
+          col,
+          index: getCellItemIndex(row, col, items.length, cache),
+        });
       }
     }
-  }
+    return list;
+  }, [hasViewport, rowStart, rowEnd, colStart, colEnd, items.length]);
 
   return (
     <div
@@ -294,8 +382,7 @@ export default function InfiniteGallery({
             : "none",
         }}
       >
-        {cells.map(({ row, col }) => {
-          const index = mod(cellHash(row, col), items.length);
+        {cells.map(({ row, col, index }) => {
           const item = items[index];
           const isFocused =
             focusedCell?.row === row && focusedCell?.col === col;
