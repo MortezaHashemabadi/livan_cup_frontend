@@ -3,15 +3,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowRight, Loader2, Minus, Plus } from "lucide-react";
 
 type GalleryItem = {
   src: string;
   name: string;
 };
 
+type CategoryTab = {
+  slug: string;
+  name: string;
+};
+
 type InfiniteGalleryProps = {
   items: GalleryItem[];
+  categories: CategoryTab[];
+  selectedCategory: string;
+  onSelectCategory: (slug: string) => void;
+  isFetching?: boolean;
 };
 
 const CELL = 200;
@@ -32,7 +41,13 @@ function cellHash(row: number, col: number) {
   return Math.abs(h);
 }
 
-export default function InfiniteGallery({ items }: InfiniteGalleryProps) {
+export default function InfiniteGallery({
+  items,
+  categories,
+  selectedCategory,
+  onSelectCategory,
+  isFetching = false,
+}: InfiniteGalleryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
 
@@ -45,15 +60,10 @@ export default function InfiniteGallery({ items }: InfiniteGalleryProps) {
     col: number;
   } | null>(null);
 
-  const [activeFilter, setActiveFilter] = useState(0);
-  const filterOptions = ["همه", "محبوب‌ترین", "جدیدترین"];
-
-  const glassStyle: React.CSSProperties = {
-    backgroundColor: "rgba(255,255,255,0.12)",
-    backdropFilter: "blur(16px)",
-    WebkitBackdropFilter: "blur(16px)",
-    border: "1px solid rgba(255,255,255,0.25)",
-  };
+  const filterOptions = [
+    { slug: "", label: "همه" },
+    ...categories.map((cat) => ({ slug: cat.slug, label: cat.name })),
+  ];
 
   const dragRef = useRef({
     dragging: false,
@@ -113,6 +123,9 @@ export default function InfiniteGallery({ items }: InfiniteGalleryProps) {
     const el = containerRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      if ((e.target as HTMLElement | null)?.closest("[data-gallery-dock]")) {
+        return;
+      }
       e.preventDefault();
       const rect = el.getBoundingClientRect();
       const factor = Math.exp(-e.deltaY * 0.001);
@@ -234,6 +247,11 @@ export default function InfiniteGallery({ items }: InfiniteGalleryProps) {
   const zoomButton = (factor: number) => () =>
     zoomAt(size.w / 2, size.h / 2, factor, true);
 
+  const resetZoom = () => {
+    if (isAnimating || !size.w || !size.h) return;
+    zoomAt(size.w / 2, size.h / 2, MIN_SCALE / viewRef.current.scale, true);
+  };
+
   const cells: { row: number; col: number }[] = [];
   if (size.w && size.h && items.length > 0) {
     const worldLeft = -view.x / view.scale;
@@ -317,74 +335,113 @@ export default function InfiniteGallery({ items }: InfiniteGalleryProps) {
         })}
       </div>
 
-      {/* دکمه برگشت */}
-      <div
-        onPointerDown={(e) => e.stopPropagation()}
-        style={{ position: "absolute", top: 16, left: 16, zIndex: 60 }}
-      >
-        <Link
-          href="/"
-          style={glassStyle}
-          className="flex h-11 w-11 items-center justify-center rounded-full text-black shadow-lg"
-        >
-          <ArrowLeft size={20} />
-        </Link>
-      </div>
-
-      {/* فیلترها */}
-      <div
-        onPointerDown={(e) => e.stopPropagation()}
-        style={{ position: "absolute", top: 16, right: 16, zIndex: 60 }}
-      >
-        <div
-          style={glassStyle}
-          className="flex gap-1 rounded-full p-1 shadow-lg"
-        >
-          {filterOptions.map((label, i) => (
-            <button
-              key={label}
-              onClick={() => setActiveFilter(i)}
-              className="rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
-              style={{
-                backgroundColor:
-                  activeFilter === i ? "rgba(216,203,187,0.9)" : "transparent",
-                color: "#000",
-              }}
-            >
-              {label}
-            </button>
-          ))}
+      {items.length === 0 && !isFetching && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+          <p className="rounded-full bg-white/90 px-5 py-2.5 text-sm font-medium text-zinc-700 shadow-sm border border-stone-200/80">
+            طرحی در این دسته‌بندی ثبت نشده است
+          </p>
         </div>
-      </div>
+      )}
 
-      {/* دکمه‌های زوم آپدیت شده (عمودی، وسط سمت راست و زوم نرم) */}
+      {/* نوار کنترل یکپارچه پایین وسط */}
       {(() => {
         const atMax = view.scale >= MAX_SCALE;
         const atMin = view.scale <= MIN_SCALE;
 
         return (
-          <div
+          <nav
+            data-gallery-dock
+            aria-label="کنترل‌های گالری"
             onPointerDown={(e) => e.stopPropagation()}
-            // قرارگیری در وسط صفحه سمت راست به صورت عمودی (flex-col)
-            className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-2 z-60 shadow-lg transition-opacity py-3 px-2 rounded-full"
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchMove={(e) => e.stopPropagation()}
+            className="absolute bottom-5 sm:bottom-7 left-1/2 -translate-x-1/2 z-[60] max-w-[calc(100vw-24px)] flex items-center gap-1.5 sm:gap-2 rounded-full bg-[#18181B] px-2 py-1.5 text-white border border-white/10 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.2)]"
           >
-            <button
-              onClick={zoomButton(1.3)}
-              disabled={atMax}
-              style={{ ...glassStyle, opacity: atMax ? 0.35 : 1 }}
-              className="h-10 w-10 rounded-full text-lg font-bold text-black shadow-lg disabled:cursor-not-allowed transition-opacity"
+            {/* دکمه برگشت */}
+            <Link
+              href="/"
+              aria-label="بازگشت به صفحه اصلی"
+              title="بازگشت به صفحه اصلی"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-zinc-800 px-3 sm:px-3.5 text-xs font-medium text-white hover:bg-zinc-700 active:scale-95 transition-all shrink-0"
             >
-              +
-            </button>
-            <button
-              onClick={zoomButton(1 / 1.3)}
-              disabled={atMin}
-              style={{ ...glassStyle, opacity: atMin ? 0.35 : 1 }}
-              className="h-10 w-10 rounded-full text-lg font-bold text-black shadow-lg disabled:cursor-not-allowed transition-opacity"
+              <ArrowRight className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline whitespace-nowrap">بازگشت</span>
+            </Link>
+
+            <div className="h-5 w-px bg-white/15 shrink-0" aria-hidden="true" />
+
+            {/* فیلترها بر اساس دسته‌بندی */}
+            <div
+              role="group"
+              aria-label="فیلتر دسته‌بندی طرح‌ها"
+              className="flex items-center gap-1 rounded-full bg-zinc-800/90 p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-w-[48vw] sm:max-w-[52vw]"
             >
-              −
-            </button>
-          </div>
+              {filterOptions.map((option) => {
+                const isActive = selectedCategory === option.slug;
+                return (
+                  <button
+                    key={option.slug || "all"}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      setFocusedCell(null);
+                      onSelectCategory(option.slug);
+                    }}
+                    className={`h-7 shrink-0 rounded-full px-2.5 sm:px-3.5 text-xs whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                      isActive
+                        ? "bg-white text-zinc-950 font-semibold shadow-sm"
+                        : "text-zinc-300 font-medium hover:text-white hover:bg-white/10"
+                    }`}
+                  >
+                    <span>{option.label}</span>
+                    {isActive && isFetching && (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="h-5 w-px bg-white/15 shrink-0" aria-hidden="true" />
+
+            {/* کنترل‌های زوم */}
+            <div
+              role="group"
+              aria-label="کنترل بزرگ‌نمایی"
+              className="flex items-center gap-1 shrink-0"
+            >
+              <button
+                type="button"
+                onClick={zoomButton(1 / 1.3)}
+                disabled={atMin}
+                aria-label="کوچک‌نمایی"
+                title="کوچک‌نمایی"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-800 text-white hover:bg-zinc-700 active:scale-95 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-zinc-800 disabled:active:scale-100"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={resetZoom}
+                disabled={atMin}
+                aria-label="بازنشانی بزرگ‌نمایی"
+                title="بازنشانی بزرگ‌نمایی"
+                className="hidden sm:inline-flex h-9 min-w-[46px] items-center justify-center rounded-full px-1.5 text-[11px] font-medium tabular-nums text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zinc-300"
+              >
+                {Math.round(view.scale * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={zoomButton(1.3)}
+                disabled={atMax}
+                aria-label="بزرگ‌نمایی"
+                title="بزرگ‌نمایی"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-800 text-white hover:bg-zinc-700 active:scale-95 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-zinc-800 disabled:active:scale-100"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+          </nav>
         );
       })()}
     </div>

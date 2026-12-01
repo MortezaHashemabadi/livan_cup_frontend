@@ -1,21 +1,38 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import InfiniteGallery from "@/components/gallery/InfiniteGallery";
 import { useGallery } from "@/lib/hooks/use-gallery";
+import { useCategories } from "@/lib/hooks/use-catalog";
 
 const NEXT_PUBLIC_MEDIA_URL =
   process.env.NEXT_PUBLIC_MEDIA_URL ?? "http://127.0.0.1:8000";
 
 export default function GalleryPage() {
-  const { data: galleryImages = [], isLoading } = useGallery();
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const { data: categories = [] } = useCategories();
+  const {
+    data: galleryImages = [],
+    isLoading,
+    isFetching,
+  } = useGallery(selectedCategory || undefined);
 
-  const images = galleryImages.map((img) => ({
-    src: img.image.startsWith("http")
-      ? img.image
-      : `${NEXT_PUBLIC_MEDIA_URL}${img.image}`,
-    name: img.title || img.tag || "طرح لیوان",
-  }));
+  const switcherCategories = useMemo(() => {
+    const roots = categories.filter((c) => c.parent === null);
+    const list = roots.length > 0 ? roots : categories;
+    return list.map((c) => ({ slug: c.slug, name: c.name }));
+  }, [categories]);
+
+  const images = useMemo(
+    () =>
+      galleryImages.map((img) => ({
+        src: img.image.startsWith("http")
+          ? img.image
+          : `${NEXT_PUBLIC_MEDIA_URL}${img.image}`,
+        name: img.title || img.tag || "طرح لیوان",
+      })),
+    [galleryImages],
+  );
 
   useEffect(() => {
     const original = document.body.style.overflow;
@@ -25,7 +42,7 @@ export default function GalleryPage() {
     };
   }, []);
 
-  if (isLoading)
+  if (isLoading && galleryImages.length === 0)
     return (
       <div
         style={{
@@ -53,7 +70,13 @@ export default function GalleryPage() {
         backgroundColor: "#FFF8F0",
       }}
     >
-      <InfiniteGallery items={images} />
+      <InfiniteGallery
+        items={images}
+        categories={switcherCategories}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+        isFetching={isFetching}
+      />
     </div>
   );
 }
