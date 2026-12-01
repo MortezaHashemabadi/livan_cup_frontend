@@ -72,7 +72,7 @@ export default function ProductCard({ item }: { item: VariantListItem }) {
             </>
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <ShoppingBag className="w-12 h-12 text-muted-foreground/20" />
+              <ShoppingBag className="w-12  h-12 text-muted-foreground/20" />
             </div>
           )}
 
