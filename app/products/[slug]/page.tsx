@@ -343,10 +343,10 @@ export default function ProductDetailPage() {
   );
   const galleryLabel =
     galleryTag === "bag"
-      ? "مشاهده نمونه طرح‌های بگ"
+      ? "نمونه طرح‌های بگ در گالری"
       : galleryTag === "livan"
-        ? "مشاهده نمونه طرح‌های لیوان"
-        : "مشاهده نمونه طرح‌ها در گالری";
+        ? "نمونه طرح‌های لیوان در گالری"
+        : "نمونه طرح‌ها در گالری";
   const galleryHref = galleryTag
     ? `/gallery?tag=${encodeURIComponent(galleryTag)}`
     : "/gallery";
@@ -365,7 +365,7 @@ export default function ProductDetailPage() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12 xl:gap-16 items-start">
-          <div className="lg:sticky lg:top-28 space-y-5 lg:max-w-md">
+          <div className="lg:sticky lg:top-28 space-y-6 lg:max-w-md">
             <div className="relative rounded-[40px] bg-cream overflow-hidden">
               <Carousel opts={{ direction: "rtl" }} className="w-full">
                 <CarouselContent className="ms-0">
@@ -414,29 +414,6 @@ export default function ProductDetailPage() {
                 </motion.div>
               )}
             </div>
-
-            <Link
-              href={galleryHref}
-              className="group flex items-center justify-between gap-4 rounded-3xl bg-white border border-border/70 px-5 py-4 shadow-2xs hover:border-cobalt/40 hover:bg-soft-blue/20 transition-all duration-200"
-            >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="h-11 w-11 rounded-2xl bg-cobalt/10 text-cobalt flex items-center justify-center shrink-0 group-hover:bg-cobalt group-hover:text-white transition-colors">
-                  <Images className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-heading font-semibold text-sm text-foreground truncate">
-                    {galleryLabel}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                    الهام از طرح‌های اجراشده در گالری
-                  </p>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-cobalt shrink-0">
-                <span>گالری</span>
-                <ArrowUpLeft className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
-              </span>
-            </Link>
 
             {matchedVariant && (
               <div className="bg-secondary rounded-3xl p-6">
@@ -777,7 +754,19 @@ export default function ProductDetailPage() {
               })()}
             <div className="bg-secondary/40 rounded-3xl overflow-hidden">
               <div className="px-6 pt-6 pb-4">
-                <SectionLabel>گزینه‌های طراحی</SectionLabel>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <p className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-wider">
+                    گزینه‌های طراحی
+                  </p>
+                  <Link
+                    href={galleryHref}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-cobalt hover:underline underline-offset-4 hover:opacity-80 transition-opacity"
+                  >
+                    <Images className="w-3.5 h-3.5 shrink-0" />
+                    <span>{galleryLabel}</span>
+                    <ArrowUpLeft className="w-3.5 h-3.5 shrink-0" />
+                  </Link>
+                </div>
                 <div className="grid grid-cols-3 gap-3">
                   {[
                     {
