@@ -32,6 +32,10 @@ function FilterContent({
   const hasActiveFilters =
     category || Object.values(attributeFilters).some(Boolean);
 
+  const visibleAttributeGroups = attributeGroups.filter(
+    (group) => group.values.length > 1 || Boolean(attributeFilters[group.slug]),
+  );
+
   return (
     <div className="space-y-8">
       {hasActiveFilters && (
@@ -44,28 +48,30 @@ function FilterContent({
         </button>
       )}
 
-      <div>
-        <h4 className="font-heading font-semibold text-sm mb-3">دسته‌بندی</h4>
-        <div className="flex flex-wrap gap-2">
-          {categories.map((cat) => (
-            <button
-              key={cat.slug}
-              onClick={() =>
-                onCategoryChange(category === cat.slug ? "" : cat.slug)
-              }
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
-                category === cat.slug
-                  ? "bg-foreground text-background"
-                  : "bg-secondary text-muted-foreground hover:bg-secondary/80"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
+      {categories.length > 1 && (
+        <div>
+          <h4 className="font-heading font-semibold text-sm mb-3">دسته‌بندی</h4>
+          <div className="flex flex-wrap gap-2">
+            {categories.map((cat) => (
+              <button
+                key={cat.slug}
+                onClick={() =>
+                  onCategoryChange(category === cat.slug ? "" : cat.slug)
+                }
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
+                  category === cat.slug
+                    ? "bg-foreground text-background"
+                    : "bg-secondary text-muted-foreground hover:bg-secondary/80"
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      {attributeGroups.map((group) => (
+      {visibleAttributeGroups.map((group) => (
         <div key={group.slug}>
           <h4 className="font-heading font-semibold text-sm mb-3">
             {group.label}
