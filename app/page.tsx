@@ -20,7 +20,7 @@ export default function HomePage() {
       <FeatureHighlights />
       <Categories />
       {/* <AIShowcase /> */}
-      <QualityHighlights />
+      {/* <QualityHighlights /> */}
       <DesignGallery />
       <HowItWorks />
       <Testimonials />
