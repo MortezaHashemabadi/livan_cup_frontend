@@ -6,7 +6,32 @@ import { ArrowLeft, Package } from "lucide-react";
 import LazyImage from "@/components/ui/lazy-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCategories, useProducts } from "@/lib/hooks/use-catalog";
+import type { Category } from "@/lib/api/endpoints/catalog";
 import { resolveMediaUrl } from "@/lib/media";
+
+function getCategorySortPriority(cat: Category): number {
+  const name = cat.name.replace(/[\s\u200c]+/g, "").toLowerCase();
+  const slug = cat.slug.toLowerCase();
+
+  if (
+    name.includes("لیوانکاغذی") ||
+    slug.includes("paper-cup") ||
+    slug.includes("paper_cup")
+  ) {
+    return 0;
+  }
+  if (name.includes("بگ") || slug.includes("bag")) {
+    return 1;
+  }
+  if (
+    name.includes("نگهدارنده") ||
+    name.includes("هولدر") ||
+    slug.includes("holder")
+  ) {
+    return 3;
+  }
+  return 2;
+}
 
 function getBentoSpanClass(index: number, total: number): string {
   if (index < 2) {
@@ -42,7 +67,10 @@ export default function Categories() {
   const { data: products = [] } = useProducts();
 
   const displayCategories = useMemo(
-    () => categories.filter((c) => c.parent !== null),
+    () =>
+      categories
+        .filter((c) => c.parent !== null)
+        .sort((a, b) => getCategorySortPriority(a) - getCategorySortPriority(b)),
     [categories],
   );
 
