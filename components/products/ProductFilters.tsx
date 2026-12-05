@@ -45,13 +45,15 @@ function Chip({
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200 ${
+      className={`flex h-9 w-full items-center justify-center rounded-xl border px-2 text-center text-xs font-medium leading-tight transition-all duration-200 ${
         active
           ? "border-cobalt bg-cobalt text-white"
           : "border-transparent bg-secondary text-muted-foreground hover:border-border hover:bg-white hover:text-foreground"
       }`}
     >
-      {children}
+      <bdi dir="ltr" className="[unicode-bidi:isolate]">
+        {children}
+      </bdi>
     </button>
   );
 }
@@ -105,6 +107,12 @@ function Section({
     </div>
   );
 }
+
+// مقدارهای کوتاه ← ۳ ستون، بلندتر ← ۲ ستون
+const gridClass = (values: string[]) =>
+  Math.max(...values.map((v) => v.length)) <= 7
+    ? "grid grid-cols-3 gap-1.5"
+    : "grid grid-cols-2 gap-1.5";
 
 function FilterContent({
   category,
@@ -194,7 +202,7 @@ function FilterContent({
             toggle("category", isOpen("category", 0, Boolean(category)))
           }
         >
-          <div className="flex flex-wrap gap-1.5">
+          <div className={gridClass(categories.map((c) => c.name))}>
             {categories.map((cat) => (
               <Chip
                 key={cat.slug}
@@ -236,7 +244,7 @@ function FilterContent({
             open={open}
             onToggle={() => toggle(group.slug, open)}
           >
-            <div className="flex flex-wrap gap-1.5">
+            <div className={gridClass(group.values)}>
               {values.map((value) => (
                 <Chip
                   key={value}
