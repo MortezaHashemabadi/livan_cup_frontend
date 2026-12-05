@@ -15,6 +15,9 @@ import {
 const NEXT_PUBLIC_MEDIA_URL =
   process.env.NEXT_PUBLIC_MEDIA_URL ?? "http://127.0.0.1:8000";
 
+// حداکثر تعداد چیپ مشخصات روی عکس
+const MAX_CHIPS = 3;
+
 export default function ProductCard({ item }: { item: VariantListItem }) {
   const { product, variant } = item;
   const { addItem } = useCart();
@@ -23,9 +26,11 @@ export default function ProductCard({ item }: { item: VariantListItem }) {
   const startingPrice = variant.price_tiers.length
     ? Math.min(...variant.price_tiers.map((t) => parseFloat(t.unit_price)))
     : null;
-  const variantLabel = variant.attribute_values
+  const minQty = variant.price_tiers[0]?.min_quantity ?? null;
+  const chips = variant.attribute_values
     .map((av) => av.value)
-    .join(" · ");
+    .filter(Boolean)
+    .slice(0, MAX_CHIPS);
   const isInStock = variant.stock_status === "in_stock";
   const isComingSoon = variant.stock_status === "coming_soon";
   const isNew = isNewVariant(variant);
@@ -34,8 +39,7 @@ export default function ProductCard({ item }: { item: VariantListItem }) {
     e.preventDefault();
     e.stopPropagation();
     if (!isInStock) return;
-    const minQty = variant.price_tiers[0]?.min_quantity ?? 1;
-    addItem(variant.id, minQty);
+    addItem(variant.id, minQty ?? 1);
   };
 
   return (
@@ -72,27 +76,43 @@ export default function ProductCard({ item }: { item: VariantListItem }) {
             </>
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <ShoppingBag className="w-12  h-12 text-muted-foreground/20" />
+              <ShoppingBag className="w-12 h-12 text-muted-foreground/20" />
             </div>
           )}
 
-          {!isInStock && (
-            <div
-              className={`absolute top-4 right-4 rounded-full px-3 py-1 text-xs font-semibold ${
-                isComingSoon
-                  ? "bg-soft-peach text-orange-700"
-                  : "bg-destructive text-white"
-              }`}
-            >
-              {isComingSoon ? "به‌زودی موجود می‌شود" : "ناموجود"}
-            </div>
-          )}
+          {/* ستون بالای عکس: اول چیپ‌های مشخصات، بعد برچسب‌های وضعیت */}
+          <div className="absolute inset-x-4 top-4 z-10 flex flex-col items-start gap-2">
+            {chips.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {chips.map((c) => (
+                  <span
+                    key={c}
+                    className="rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-foreground shadow-sm backdrop-blur-sm"
+                  >
+                    {c}
+                  </span>
+                ))}
+              </div>
+            )}
 
-          {isNew && (
-            <div className="absolute top-4 left-4 bg-cobalt text-white rounded-full px-3 py-1 text-xs font-semibold">
-              جدید
-            </div>
-          )}
+            {!isInStock && (
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  isComingSoon
+                    ? "bg-soft-peach text-orange-700"
+                    : "bg-destructive text-white"
+                }`}
+              >
+                {isComingSoon ? "به‌زودی موجود می‌شود" : "ناموجود"}
+              </span>
+            )}
+
+            {isNew && (
+              <span className="rounded-full bg-cobalt px-3 py-1 text-xs font-semibold text-white">
+                جدید
+              </span>
+            )}
+          </div>
 
           {isInStock && (
             <div className="absolute bottom-4 left-4 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-2 group-hover:translate-y-0">
@@ -108,14 +128,21 @@ export default function ProductCard({ item }: { item: VariantListItem }) {
         </div>
 
         <div className="px-1">
-          <h3 className="font-heading font-semibold text-base mb-1 group-hover:text-cobalt transition-colors">
+          <h3 className="font-heading font-semibold text-base mb-2 group-hover:text-cobalt transition-colors">
             {product.name}
           </h3>
-          <p className="text-xs text-muted-foreground mb-2">{variantLabel}</p>
           {startingPrice !== null && (
-            <span className="font-heading font-bold text-lg">
-              از {startingPrice.toLocaleString("fa-IR")} تومان
-            </span>
+            <div className="flex flex-wrap items-baseline gap-x-1.5">
+              <span className="font-heading font-bold text-lg">
+                از {startingPrice.toLocaleString("fa-IR")} تومان
+              </span>
+              <span className="text-xs text-muted-foreground">/ عدد</span>
+            </div>
+          )}
+          {minQty !== null && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              حداقل سفارش {minQty.toLocaleString("fa-IR")} عدد
+            </p>
           )}
         </div>
       </Link>
