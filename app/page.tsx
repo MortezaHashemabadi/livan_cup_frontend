@@ -15,10 +15,10 @@ export default function HomePage() {
   return (
     <div>
       <HeroSection />
-      <BestSellers />
-      <SocialProof />
-      <FeatureHighlights />
       <Categories />
+      <SocialProof />
+      <BestSellers />
+      <FeatureHighlights />
       {/* <AIShowcase /> */}
       {/* <QualityHighlights /> */}
       <DesignGallery />
